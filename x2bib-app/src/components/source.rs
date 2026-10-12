@@ -227,6 +227,16 @@ fn convert_entry(entry: BibLaTeX, name: &str) -> Element {
                 None => name.to_string(),
             },
         ),
+        BibLaTeX::ISBN(ref e) => (
+            "ISBN".to_string(),
+            e.url.clone().unwrap_or_default(),
+            format!("ISBN {}", e.isbn),
+        ),
+        BibLaTeX::ArchiveOrg(ref e) => (
+            "archive.org".to_string(),
+            e.url.clone(),
+            e.identifier.clone(),
+        ),
         #[allow(unused)]
         BibLaTeX::Plain(PlainBibLaTeX {
             ref bibliography,

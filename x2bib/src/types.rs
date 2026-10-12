@@ -79,6 +79,10 @@ pub enum BibLaTeX {
     PyPI(BibLaTeXPyPI),
     /// Obtained bib entry from a package registered in the Julia General registry.
     Julia(BibLaTeXJulia),
+    /// Obtained bib entry from a book identified by its [ISBN](https://en.wikipedia.org/wiki/ISBN).
+    ISBN(BibLaTeXISBN),
+    /// Obtained bib entry from an item hosted on [archive.org](https://archive.org).
+    ArchiveOrg(BibLaTeXArchiveOrg),
     /// Obtained bib entry from `CITAIION.cff` inside repository.
     CITATIONCFF(citeworks_cff::Cff),
     /// Obtained bib entry directly from repository.
@@ -91,6 +95,8 @@ impl core::fmt::Display for BibLaTeX {
             BibLaTeX::CratesIO(b) => b.fmt(f),
             BibLaTeX::PyPI(b) => b.fmt(f),
             BibLaTeX::Julia(b) => b.fmt(f),
+            BibLaTeX::ISBN(b) => b.fmt(f),
+            BibLaTeX::ArchiveOrg(b) => b.fmt(f),
             BibLaTeX::CITATIONCFF(b) => {
                 let bib = BibLaTeXCratesIO::from_citation_cff(b).unwrap();
                 bib.fmt(f)
@@ -120,6 +126,8 @@ impl BibLaTeX {
             CratesIO(_) => 20,
             PyPI(_) => 20,
             Julia(_) => 20,
+            ISBN(_) => 20,
+            ArchiveOrg(_) => 20,
             CITATIONCFF(_) => 10,
             Plain(_) => 50,
         }

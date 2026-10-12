@@ -240,7 +240,132 @@ async fn response_to_biblatex(
     Ok(results)
 }
 
-/// Searches a git-hosted repository for citation files.
+/// Splits a repository URL into its `(owner, repo)` path segments for the given [GitHost].
+fn parse_owner_repo(repository: &str, host: &GitHost) -> Option<(String, String)> {
+    let segments: Vec<_> = repository.split(host.domain().as_str()).collect();
+    let tail = segments.get(1)?;
+    let mut parts = tail.split('/');
+    let owner = parts.next()?;
+    let repo = parts.next()?;
+    Some((owner.to_string(), repo.to_string()))
+}
+
+/// Determines the branch to scan: the explicitly requested `branch_name` if given, otherwise the
+/// repository's default branch (falling back to `main`).
+async fn resolve_branch(
+    client: &reqwest::Client,
+    host: &GitHost,
+    owner: &str,
+    repo: &str,
+    branch_name: Option<&str>,
+) -> crate::Result<String> {
+    if let Some(branch_name) = branch_name {
+        return Ok(branch_name.to_string());
+    }
+    let response = client
+        .get(host.api_repo_url(owner, repo))
+        .send()
+        .await?
+        .json::<serde_json::Value>()
+        .await?;
+
+    Ok(if let Some(default_branch) = response.get("default_branch") {
+        #[cfg(feature = "log")]
+        log::trace!("Determined default branch {default_branch}");
+        default_branch.to_string().replace('"', "")
+    } else {
+        #[cfg(feature = "log")]
+        log::info!("Automatically chose default branch \"main\"");
+        "main".to_string()
+    })
+}
+
+/// Searches a git-hosted repository for citation files, yielding each entry as it is discovered.
+///
+/// This is the streaming counterpart of [githost_search_files]: instead of collecting every result
+/// into a [Vec] it returns a [`futures_core::Stream`] so entries become available asynchronously as
+/// the repository is scanned, one citation file after another. It forms the second level of the
+/// search tree described in [crate::search].
+///
+/// The git hosting service is detected automatically from the repository URL. Currently
+/// [github.com](https://github.com), [codeberg.org](https://codeberg.org) and
+/// [GitLab](https://gitlab.com) instances (including self-hosted ones) are supported and all
+/// treated equally.
+pub fn githost_search_files_stream(
+    client: reqwest::Client,
+    repository: String,
+    filenames: Vec<String>,
+    branch_name: Option<String>,
+    search_doi: bool,
+) -> impl futures_core::Stream<Item = crate::Result<crate::BibLaTeX>> {
+    async_stream::stream! {
+        let host = match GitHost::detect(&repository) {
+            Some(host) => host,
+            None => {
+                #[cfg(feature = "log")]
+                {
+                    log::warn!("Cannot query {repository}");
+                    log::warn!(
+                        "Currently only github, codeberg & gitlab repositories are supported."
+                    );
+                }
+                return;
+            }
+        };
+
+        if filenames.is_empty() {
+            #[cfg(feature = "log")]
+            log::info!("Did not find any matching filenames");
+            return;
+        }
+
+        let (owner, repo) = match parse_owner_repo(&repository, &host) {
+            Some(owner_repo) => owner_repo,
+            None => return,
+        };
+
+        // If a branch name was specified we search there and nowhere else
+        let branch_name =
+            match resolve_branch(&client, &host, &owner, &repo, branch_name.as_deref()).await {
+                Ok(branch_name) => branch_name,
+                Err(e) => {
+                    yield Err(e);
+                    return;
+                }
+            };
+
+        for filename in filenames {
+            let rq = host.content_url(&owner, &repo, &branch_name, &filename);
+            #[cfg(feature = "log")]
+            log::trace!("Requesting {} information for file \"{rq}\"", host.domain());
+            let file_content = client.get(&rq).send();
+            #[cfg(feature = "log")]
+            log::trace!("Converting response to BibLaTeX");
+            match response_to_biblatex(
+                client.clone(),
+                file_content,
+                repository.clone(),
+                filename,
+                search_doi,
+                host.content_encoding(),
+            )
+            .await
+            {
+                Ok(entries) => {
+                    for entry in entries {
+                        yield entry;
+                    }
+                }
+                Err(e) => yield Err(e),
+            }
+        }
+    }
+}
+
+/// Searches a git-hosted repository for citation files, collecting every entry into a [Vec].
+///
+/// This is a convenience wrapper around [githost_search_files_stream] for callers that do not need
+/// to consume results incrementally.
 ///
 /// The git hosting service is detected automatically from the repository URL. Currently
 /// [github.com](https://github.com), [codeberg.org](https://codeberg.org) and
@@ -253,74 +378,15 @@ pub async fn githost_search_files(
     branch_name: Option<&str>,
     search_doi: bool,
 ) -> crate::Result<Vec<crate::Result<crate::BibLaTeX>>> {
-    let host = match GitHost::detect(repository) {
-        Some(host) => host,
-        None => {
-            #[cfg(feature = "log")]
-            {
-                log::warn!("Cannot query {repository}");
-                log::warn!("Currently only github, codeberg & gitlab repositories are supported.");
-            }
-            return Ok(vec![]);
-        }
-    };
-
-    if filenames.is_empty() {
-        #[cfg(feature = "log")]
-        log::info!("Did not find any matching filenames");
-        return Ok(Vec::new());
-    }
-
-    let mut results = vec![];
-    let segments: Vec<_> = repository.split(host.domain().as_str()).collect();
-    if let Some(tail) = segments.get(1) {
-        let segments2: Vec<_> = tail.split("/").collect();
-        let owner = segments2.first();
-        let repo = segments2.get(1);
-        if let (Some(repo), Some(owner)) = (repo, owner) {
-            // If a branch name was specified we search there and nowhere else
-            let branch_name = if let Some(branch_name) = branch_name {
-                branch_name.to_string()
-            } else {
-                let respose = client
-                    .get(host.api_repo_url(owner, repo))
-                    .send()
-                    .await?
-                    .json::<serde_json::Value>()
-                    .await?;
-
-                if let Some(default_branch) = respose.get("default_branch") {
-                    #[cfg(feature = "log")]
-                    log::trace!("Determined default branch {default_branch}");
-                    default_branch.to_string().replace("\"", "")
-                } else {
-                    #[cfg(feature = "log")]
-                    log::info!("Automatically chose default branch \"main\"");
-                    "main".to_string()
-                }
-            };
-
-            for filename in filenames.iter() {
-                let rq = host.content_url(owner, repo, &branch_name, filename);
-                #[cfg(feature = "log")]
-                log::trace!("Requesting {} information for file \"{rq}\"", host.domain());
-                let file_content = client.get(&rq).send();
-                #[cfg(feature = "log")]
-                log::trace!("Converting response to BibLaTeX");
-                let r = response_to_biblatex(
-                    client.clone(),
-                    file_content,
-                    repository.to_string(),
-                    filename.to_string(),
-                    search_doi,
-                    host.content_encoding(),
-                )
-                .await?;
-                results.extend(r);
-            }
-        }
-    }
-    Ok(results)
+    use futures_util::StreamExt;
+    let stream = githost_search_files_stream(
+        client.clone(),
+        repository.to_string(),
+        filenames.into_iter().map(String::from).collect(),
+        branch_name.map(String::from),
+        search_doi,
+    );
+    Ok(stream.collect::<Vec<_>>().await)
 }
 
 #[cfg(test)]

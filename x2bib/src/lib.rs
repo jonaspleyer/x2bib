@@ -20,6 +20,7 @@ mod pypi;
 #[cfg_attr(docsrs, doc(cfg(feature = "pyo3")))]
 #[cfg(feature = "pyo3")]
 mod python;
+mod search;
 mod types;
 
 pub use archive_org::*;
@@ -29,6 +30,7 @@ pub use githost::*;
 pub use isbn::*;
 pub use julia::*;
 pub use pypi::*;
+pub use search::*;
 pub use types::*;
 
 #[cfg(test)]
