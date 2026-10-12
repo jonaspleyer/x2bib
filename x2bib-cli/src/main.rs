@@ -1,5 +1,6 @@
 use clap::{Parser, Subcommand};
 use std::str::FromStr;
+use x2bib::StreamExt;
 
 #[derive(Parser, Debug)]
 #[command(
@@ -7,7 +8,7 @@ use std::str::FromStr;
     about = "Creates BibLaTeX entries from various sources (crates.io, PyPI, the Julia \
         registry, DOIs, ISBNs and archive.org).\n\n\
         This is a thin wrapper around the `x2bib` crate: every source is exposed as its own \
-        subcommand which prints the formatted BibLaTeX entry to stdout.",
+        subcommand which streams the formatted BibLaTeX entries to stdout.",
     long_about = None,
     author,
 )]
@@ -97,81 +98,87 @@ impl FromStr for Package {
     }
 }
 
-/// Print every successfully obtained entry to stdout and log errors.
-fn print_entries(entries: Vec<x2bib::Result<x2bib::BibLaTeX>>) {
-    for entry in entries {
-        match entry {
-            Ok(bib) => println!("{bib}"),
-            Err(e) => log::error!("{e}"),
+impl Command {
+    /// Turns the chosen subcommand into a [x2bib::Query] and the [x2bib::SearchOptions] that
+    /// drive the search tree. The package registries carry the repository-scan options; the
+    /// terminal sources (DOI, ISBN, archive.org) only need the user agent.
+    fn into_query_and_options(self, user_agent: String) -> (x2bib::Query, x2bib::SearchOptions) {
+        let user_agent = Some(user_agent);
+        let terminal = x2bib::SearchOptions {
+            user_agent: user_agent.clone(),
+            ..Default::default()
+        };
+        match self {
+            Command::CratesIo(PackageArgs {
+                package,
+                branch_name,
+                filenames,
+            }) => (
+                x2bib::Query::CratesIo {
+                    name: package.name,
+                    version: package.version,
+                },
+                x2bib::SearchOptions {
+                    user_agent,
+                    branch_name,
+                    filenames,
+                    ..Default::default()
+                },
+            ),
+            Command::Pypi(PackageArgs {
+                package,
+                branch_name,
+                filenames,
+            }) => (
+                x2bib::Query::PyPI {
+                    name: package.name,
+                    version: package.version,
+                },
+                x2bib::SearchOptions {
+                    user_agent,
+                    branch_name,
+                    filenames,
+                    ..Default::default()
+                },
+            ),
+            Command::Julia(PackageArgs {
+                package,
+                branch_name,
+                filenames,
+            }) => (
+                x2bib::Query::Julia {
+                    name: package.name,
+                    version: package.version,
+                },
+                x2bib::SearchOptions {
+                    user_agent,
+                    branch_name,
+                    filenames,
+                    ..Default::default()
+                },
+            ),
+            Command::Doi { doi } => (x2bib::Query::Doi(doi), terminal),
+            Command::Isbn { isbn } => (x2bib::Query::Isbn(isbn), terminal),
+            Command::ArchiveOrg { url_or_identifier } => {
+                (x2bib::Query::ArchiveOrg(url_or_identifier), terminal)
+            }
         }
     }
 }
 
 #[async_std::main]
-async fn main() -> x2bib::Result<()> {
+async fn main() {
     env_logger::init();
 
     let args = Args::parse();
-    let user_agent = Some(args.user_agent.as_str());
+    let (query, options) = args.command.into_query_and_options(args.user_agent);
 
-    match args.command {
-        Command::CratesIo(p) => {
-            let entries = x2bib::get_biblatex(
-                &p.package.name,
-                p.package.version.as_deref(),
-                user_agent,
-                p.branch_name.as_deref(),
-                p.filenames.iter().map(|x| x.as_str()).collect(),
-            )
-            .await?;
-            print_entries(entries);
-        }
-        Command::Pypi(p) => {
-            let entries = x2bib::get_biblatex_pypi(
-                &p.package.name,
-                p.package.version.as_deref(),
-                user_agent,
-                p.branch_name.as_deref(),
-                p.filenames.iter().map(|x| x.as_str()).collect(),
-            )
-            .await?;
-            print_entries(entries);
-        }
-        Command::Julia(p) => {
-            let entries = x2bib::get_biblatex_julia(
-                &p.package.name,
-                p.package.version.as_deref(),
-                user_agent,
-                p.branch_name.as_deref(),
-                p.filenames.iter().map(|x| x.as_str()).collect(),
-            )
-            .await?;
-            print_entries(entries);
-        }
-        Command::Doi { doi } => {
-            let bib = x2bib::get_bibtex_doi_without_client(&doi, user_agent).await?;
-            println!("{}", format_doi(bib));
-        }
-        Command::Isbn { isbn } => {
-            let bib = x2bib::generate_biblatex_isbn_without_client(&isbn, user_agent).await?;
-            println!("{bib}");
-        }
-        Command::ArchiveOrg { url_or_identifier } => {
-            let bib =
-                x2bib::generate_biblatex_archive_org_without_client(&url_or_identifier, user_agent)
-                    .await?;
-            println!("{bib}");
+    // Walk the search tree, printing every entry to stdout as soon as it is discovered.
+    let mut entries = Box::pin(x2bib::search(query, options));
+    while let Some(entry) = entries.next().await {
+        match entry {
+            Ok(bib) => println!("{bib}"),
+            Err(e) => log::error!("{e}"),
         }
     }
-
-    Ok(())
-}
-
-/// Format a [x2bib::BibReturn] obtained from doi.org as an indented BibTeX string.
-fn format_doi(bib: x2bib::BibReturn) -> String {
-    let output = match bib {
-        x2bib::BibReturn::BibFile(bib) => bib.to_biblatex_string(),
-        x2bib::BibReturn::String(s) => s,
-    };
-    output.replace(",\n", ",\n    ").replace(",\n    }", ",\n}")
 }
