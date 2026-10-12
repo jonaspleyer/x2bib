@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use x2bib::StreamExt;
 
 use super::source::Source;
 
@@ -64,7 +65,9 @@ pub fn Main() -> Element {
             .cloned()
             .unwrap_or_default();
 
-        for message in source.run(&input).await {
+        // Drive the search stream, pushing each entry into the view as soon as it arrives.
+        let mut stream = Box::pin(source.run(&input));
+        while let Some(message) = stream.next().await {
             messages.write().push(message);
         }
     };

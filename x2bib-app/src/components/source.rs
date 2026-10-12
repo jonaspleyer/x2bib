@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use x2bib::{BibLaTeX, BibReturn, PlainBibLaTeX};
+use x2bib::{BibLaTeX, PlainBibLaTeX, Stream, StreamExt};
 
 use super::main::{Error, Props, Success};
 
@@ -114,49 +114,50 @@ impl Source {
         }
     }
 
-    /// Runs the lookup for `input` and returns the resulting message elements (newest first).
-    pub async fn run(self, input: &str) -> Vec<Element> {
-        match self {
+    /// Builds the [x2bib::Query] and [x2bib::SearchOptions] for a lookup of `input`.
+    fn query(self, input: &str) -> (x2bib::Query, x2bib::SearchOptions) {
+        let options = x2bib::SearchOptions {
+            filenames: CITATION_FILENAMES.iter().map(|s| s.to_string()).collect(),
+            ..Default::default()
+        };
+        let query = match self {
             Source::Crate => {
                 let (name, version) = parse_name_version(input);
-                package_messages(
-                    x2bib::get_biblatex(name, version, None, None, CITATION_FILENAMES.to_vec())
-                        .await,
-                    name,
-                )
+                x2bib::Query::CratesIo {
+                    name: name.to_string(),
+                    version: version.map(String::from),
+                }
             }
             Source::PyPI => {
                 let (name, version) = parse_name_version(input);
-                package_messages(
-                    x2bib::get_biblatex_pypi(
-                        name,
-                        version,
-                        None,
-                        None,
-                        CITATION_FILENAMES.to_vec(),
-                    )
-                    .await,
-                    name,
-                )
+                x2bib::Query::PyPI {
+                    name: name.to_string(),
+                    version: version.map(String::from),
+                }
             }
             Source::Julia => {
                 let (name, version) = parse_name_version(input);
-                package_messages(
-                    x2bib::get_biblatex_julia(
-                        name,
-                        version,
-                        None,
-                        None,
-                        CITATION_FILENAMES.to_vec(),
-                    )
-                    .await,
-                    name,
-                )
+                x2bib::Query::Julia {
+                    name: name.to_string(),
+                    version: version.map(String::from),
+                }
             }
-            Source::Doi => vec![doi_message(input).await],
-            Source::ArchiveOrg => vec![archive_org_message(input).await],
-            Source::Isbn => vec![isbn_message(input).await],
-        }
+            Source::Doi => x2bib::Query::Doi(input.trim().to_string()),
+            Source::ArchiveOrg => x2bib::Query::ArchiveOrg(input.trim().to_string()),
+            Source::Isbn => x2bib::Query::Isbn(input.trim().to_string()),
+        };
+        (query, options)
+    }
+
+    /// Runs the lookup for `input`, yielding a message element for every entry as the search tree
+    /// is traversed. Consuming the returned [Stream] lets the UI display results incrementally.
+    pub fn run(self, input: &str) -> impl Stream<Item = Element> {
+        let name = parse_name_version(input).0.to_string();
+        let (query, options) = self.query(input);
+        x2bib::search(query, options).map(move |entry| match entry {
+            Ok(entry) => convert_entry(entry, &name),
+            Err(e) => error(e),
+        })
     }
 }
 
@@ -176,22 +177,6 @@ fn error(e: impl std::fmt::Display) -> Element {
     Error(Props {
         message: rsx! { "ERROR: {e}" },
     })
-}
-
-/// Converts the result of a package lookup (which may yield multiple candidate entries) into the
-/// message elements to display, newest first.
-fn package_messages(results: x2bib::Result<Vec<x2bib::Result<BibLaTeX>>>, name: &str) -> Vec<Element> {
-    match results {
-        Ok(entries) => entries
-            .into_iter()
-            .rev()
-            .map(|entry| match entry {
-                Ok(entry) => convert_entry(entry, name),
-                Err(e) => error(e),
-            })
-            .collect(),
-        Err(e) => vec![error(e)],
-    }
 }
 
 /// Turns a single [BibLaTeX] entry into a success message element.
@@ -242,11 +227,18 @@ fn convert_entry(entry: BibLaTeX, name: &str) -> Element {
             ref bibliography,
             ref repository,
             ref filename,
-        }) => (
-            "bibliography file".to_string(),
-            repository.clone(),
-            name.to_string(),
-        ),
+        }) => {
+            // A DOI query stores the doi.org URL as the repository and the DOI as the filename.
+            if repository.contains("doi.org") {
+                ("doi.org".to_string(), repository.clone(), filename.clone())
+            } else {
+                (
+                    "bibliography file".to_string(),
+                    repository.clone(),
+                    name.to_string(),
+                )
+            }
+        }
     };
     Success(Props {
         message: rsx! {
@@ -259,71 +251,4 @@ fn convert_entry(entry: BibLaTeX, name: &str) -> Element {
             textarea { class: "response", readonly: true, "{entry}" }
         },
     })
-}
-
-/// Generates the message element for a DOI lookup.
-async fn doi_message(doi: &str) -> Element {
-    match x2bib::get_bibtex_doi_without_client(doi, None).await {
-        Ok(bib) => {
-            let bib_output = match bib {
-                BibReturn::BibFile(bib) => bib.to_biblatex_string(),
-                BibReturn::String(s) => s,
-            }
-            .split_once("\n")
-            .map(|(first, rest)| format!("{}\n{rest}", first.replace("_", "")))
-            .unwrap_or_default()
-            .replace(",\n", ",\n    ")
-            .replace(",\n    }", ",\n}")
-            .trim_end()
-            .to_string();
-            Success(Props {
-                message: rsx! {
-                    p {
-                        "Found DOI "
-                        a { href: "https://doi.org/{doi}", code { "{doi}" } }
-                    }
-                    textarea { class: "response", readonly: true, "{bib_output}" }
-                },
-            })
-        }
-        Err(e) => error(e),
-    }
-}
-
-/// Generates the message element for an archive.org lookup.
-async fn archive_org_message(input: &str) -> Element {
-    match x2bib::generate_biblatex_archive_org_without_client(input, None).await {
-        Ok(entry) => {
-            let url = entry.url.clone();
-            Success(Props {
-                message: rsx! {
-                    p {
-                        "Found archive.org item "
-                        a { href: "{url}", code { "{entry.identifier}" } }
-                    }
-                    textarea { class: "response", readonly: true, "{entry}" }
-                },
-            })
-        }
-        Err(e) => error(e),
-    }
-}
-
-/// Generates the message element for an ISBN lookup.
-async fn isbn_message(input: &str) -> Element {
-    match x2bib::generate_biblatex_isbn_without_client(input, None).await {
-        Ok(entry) => {
-            let isbn = entry.isbn.clone();
-            Success(Props {
-                message: rsx! {
-                    p {
-                        "Found book with ISBN "
-                        code { "{isbn}" }
-                    }
-                    textarea { class: "response", readonly: true, "{entry}" }
-                },
-            })
-        }
-        Err(e) => error(e),
-    }
 }
