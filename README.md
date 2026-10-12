@@ -22,6 +22,43 @@ There are 4 distinct ways of using this package:
 3. CLI tool [x2bib-cli](https://github.com/jonaspleyer/crate2bib/tree/main/x2bib-cli)
 4. Rust crate [x2bib](https://crates.io/crates/x2bib)
 
+## Search tree
+
+A single query does not resolve to a single entry. Starting from the initial query, `x2bib`
+walks a tree: each source may point at further areas to scan, and every visited node can
+contribute one or more BibLaTeX entries. The package registries additionally expose a source
+repository, which is scanned for citation files, one of which may in turn resolve a DOI.
+
+The Rust library exposes this as a `futures::Stream` (see `x2bib::search`) so entries become
+available asynchronously as the tree is traversed, primary entry first.
+
+```mermaid
+flowchart TD
+    Q([Query])
+
+    Q --> C[crates.io]
+    Q --> P[PyPI]
+    Q --> J[Julia]
+    Q --> D[DOI]
+    Q --> I[ISBN]
+    Q --> A[archive.org]
+
+    C --> R{{source repository}}
+    P --> R
+    J --> R
+
+    R --> H[host:<br/>github / gitlab / codeberg]
+    H --> F[citation files:<br/>CITATION.cff, citation.bib]
+    F --> X[(doi.org<br/>via CITATION.cff<br/>preferred-citation)]
+
+    %% Nodes that directly emit a BibLaTeX entry
+    classDef emit fill:#e8f5e9,stroke:#2e7d32;
+    class C,P,J,D,I,A,F,X emit;
+```
+
+Nodes shaded green emit BibLaTeX entries. `DOI`, `ISBN` and `archive.org` are terminal: they
+yield a single entry and scan no further.
+
 ## Webapp
 The webapp provides a simple interface to generate entries for particular crates with optionally
 provided version numbers.
