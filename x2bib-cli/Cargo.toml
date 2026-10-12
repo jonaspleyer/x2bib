@@ -1,18 +1,18 @@
 [package]
-name = "crate2bib-cli"
+name = "x2bib-cli"
 version.workspace = true
 edition = "2021"
 license = "MIT OR Apache-2.0"
-description = "A CLI tool for the crate2bib crate"
+description = "A CLI tool for the x2bib crate"
 repository = "https://github.com/jonaspleyer/crate2bib"
 
 [[bin]]
-name = "crate2bib"
+name = "x2bib"
 path = "src/main.rs"
 
 [dependencies]
 async-std = { version = "1.13", features = ["attributes", "tokio1"] }
 clap = { version = "4.5.26", features = ["derive"] }
-crate2bib = { package = "x2bib", version = "0.8.1", path = "../x2bib/", features = ["log"] }
+x2bib = { version = "0.8.1", path = "../x2bib/", features = ["log"] }
 env_logger = "0.11.8"
 log.workspace = true

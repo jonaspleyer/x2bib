@@ -18,7 +18,7 @@ There are 4 distinct ways of using this package:
 
 1. Webapp [jonaspleyer/.github.io/crate2bib](https://jonaspleyer.github.io/crate2bib/)
 2. Python bindings [pypi.org/project/x2bib](https://pypi.org/project/x2bib/)
-3. CLI tool [crate2bib-cli](https://github.com/jonaspleyer/tree/main/crate2bib)
+3. CLI tool [x2bib-cli](https://github.com/jonaspleyer/crate2bib/tree/main/x2bib-cli)
 4. Rust crate [x2bib](https://crates.io/crates/x2bib)
 
 ```Python

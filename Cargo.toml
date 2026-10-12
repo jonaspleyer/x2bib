@@ -4,7 +4,7 @@ resolver = "2"
 members = [
     "x2bib",
     "x2bib-app",
-    "crate2bib-cli",
+    "x2bib-cli",
 ]
 
 [workspace.package]

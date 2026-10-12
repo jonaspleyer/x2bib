@@ -19,7 +19,7 @@ There are 4 distinct ways of using this package:
 
 1. Webapp [jonaspleyer/.github.io/crate2bib](https://jonaspleyer.github.io/crate2bib/)
 2. Python bindings [pypi.org/project/x2bib](https://pypi.org/project/x2bib/)
-3. CLI tool [crate2bib-cli](https://github.com/jonaspleyer/crate2bib/tree/main/crate2bib-cli)
+3. CLI tool [x2bib-cli](https://github.com/jonaspleyer/crate2bib/tree/main/x2bib-cli)
 4. Rust crate [x2bib](https://crates.io/crates/x2bib)
 
 ## Webapp
@@ -59,26 +59,37 @@ async def obtain_result():
 ```
 
 ## CLI Tool
-Similarly to the python bindings, the CLI tool offers almost identical functionality.
+The CLI tool `x2bib` is a thin wrapper around the rust crate. Every source is exposed as its own
+subcommand which prints the formatted BibLaTeX entry to stdout. Package registries take the package
+as `name@version` (the version is optional and semver compliant).
+
+```bash
+x2bib crates-io serde@1.0
+x2bib pypi numpy@2.1.0
+x2bib julia DifferentialEquations
+x2bib doi 10.21105/joss.07723
+x2bib isbn 978-0-262-03384-8
+x2bib archive-org variationofan02darw
+```
 
 ```
-Creates a BibTeX entry given a crate name and version number. Note: This crate respects semver.
+Usage: x2bib [OPTIONS] <COMMAND>
 
-Usage: crate2bib [OPTIONS] <CRATE_NAME>
-
-Arguments:
-  <CRATE_NAME>  The exact name of the crate. Note that underscores are synonymous to dashes in the API of crates.io
+Commands:
+  crates-io    Generate a BibLaTeX entry for a crate hosted on crates.io
+  pypi         Generate a BibLaTeX entry for a package hosted on PyPI
+  julia        Generate a BibLaTeX entry for a package registered in the Julia General registry
+  doi          Generate a BibTeX entry from a DOI (e.g. "10.21105/joss.07723")
+  isbn         Generate a BibLaTeX entry from an ISBN (e.g. "978-0-262-03384-8")
+  archive-org  Generate a BibLaTeX entry from an archive.org item
+  help         Print this message or the help of the given subcommand(s)
 
 Options:
-  -v, --ver <VER>                  A semver compliant version number (eg. "1", 0.1", "0.3.38") [default: ]
-  -u, --user-agent <USER_AGENT>    The name of the user-agent. Automation tools
-                                   should specify this variable to specify which
-                                   user generates the requests. [default: crate2bib-cli-user-agent]
-      --filenames <FILENAMES>      [default: CITATION.cff citation.bib]
-  -b, --branch-name <BRANCH_NAME>  [default: ]
-  -h, --help                       Print help
-  -V, --version                    Print version
-
+  -u, --user-agent <USER_AGENT>  The name of the user-agent. Automation tools
+                                 should specify this variable to indicate which
+                                 user generates the requests. [default: x2bib-cli-user-agent]
+  -h, --help                     Print help
+  -V, --version                  Print version
 ```
 
 ## Rust Crate
