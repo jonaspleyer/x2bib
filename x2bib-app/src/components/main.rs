@@ -36,9 +36,26 @@ pub fn Note(props: Props) -> Element {
     }
 }
 
+/// Keeps `pending` incremented while held; decrements on drop regardless of how the holder exits.
+struct Pending(Signal<u32>);
+
+impl Pending {
+    fn start(mut pending: Signal<u32>) -> Self {
+        *pending.write() += 1;
+        Self(pending)
+    }
+}
+
+impl Drop for Pending {
+    fn drop(&mut self) {
+        *self.0.write() -= 1;
+    }
+}
+
 #[component]
 pub fn Main() -> Element {
     let mut messages = use_signal(circ_buffer::RingBuffer::<_, 8>::new);
+    let pending = use_signal(|| 0u32);
 
     let update_form = move |event: Event<FormData>| async move {
         event.prevent_default();
@@ -61,6 +78,9 @@ pub fn Main() -> Element {
             .and_then(|s| Source::from_id(s))
             .unwrap_or(Source::Crate);
         let input = values.get("input_text").cloned().unwrap_or_default();
+
+        // Held for the whole search; its Drop fires on completion, error exhaustion or cancellation.
+        let _pending = Pending::start(pending);
 
         // Drive the search stream, pushing each entry into the view as soon as it arrives.
         let mut stream = Box::pin(source.run(&input));
@@ -86,7 +106,12 @@ pub fn Main() -> Element {
                 }
                 input { value: "search", r#type: "submit" }
             }
-            h2 { "BibLaTeX" }
+            h2 {
+                "BibLaTeX"
+                if pending() > 0 {
+                    span { class: "spinner" }
+                }
+            }
 
             for i in 0..messages.read().len() {
                 div { style: "margin: 0.5em;",
