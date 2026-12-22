@@ -75,7 +75,7 @@ pub fn Main() -> Element {
     rsx! {
         div { id: "hero", class: "middle",
             h1 { "x2bib" }
-            h3 { "Create a BibLaTeX entry from a crate, PyPI/Julia package, DOI, archive.org item or ISBN" }
+            h3 { "Create a BibLaTeX entry — see the table below for all supported sources" }
             form { onsubmit: update_form,
                 input {
                     name: "input_text",
@@ -97,8 +97,18 @@ pub fn Main() -> Element {
                 }
             }
 
-            for source in Source::ALL {
-                {source.description()}
+            table { class: "source-table",
+                thead {
+                    tr { th { "Source" } th { "Description" } }
+                }
+                tbody {
+                    for source in Source::ALL {
+                        tr {
+                            td { {source.id()} }
+                            td { {source.description()} }
+                        }
+                    }
+                }
             }
         }
     }

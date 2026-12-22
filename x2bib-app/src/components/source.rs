@@ -56,60 +56,52 @@ impl Source {
         Source::ALL.into_iter().find(|s| s.id() == id)
     }
 
-    /// A short help paragraph describing this source.
+    /// A short help text describing this source, shown next to its dropdown entry.
+    ///
+    /// Add a matching arm here whenever a new [`Source`] variant is added; the help table in
+    /// [`super::main::Main`] is built by iterating over [`Source::ALL`], so no other changes are
+    /// needed to keep the table in sync with the dropdown.
     pub fn description(self) -> Element {
         match self {
             Source::Crate => rsx! {
-                p {
-                    "Crates are resolved on "
-                    a { href: "https://crates.io/", "crates.io" }
-                    " and their repository is scanned for "
-                    code { "CITATION.cff" }
-                    " files. A specific version can be requested with "
-                    code { "crate@version" }
-                    "."
-                }
+                "Crates are resolved on "
+                a { href: "https://crates.io/", "crates.io" }
+                " and their repository is scanned for "
+                code { "CITATION.cff" }
+                " files. A specific version can be requested with "
+                code { "crate@version" }
+                "."
             },
             Source::PyPI => rsx! {
-                p {
-                    "Python packages are looked up on "
-                    a { href: "https://pypi.org/", "PyPI" }
-                    ". A specific version can be requested with "
-                    code { "package@version" }
-                    "."
-                }
+                "Python packages are looked up on "
+                a { href: "https://pypi.org/", "PyPI" }
+                ". A specific version can be requested with "
+                code { "package@version" }
+                "."
             },
             Source::Julia => rsx! {
-                p {
-                    "Julia packages are looked up in the "
-                    a { href: "https://github.com/JuliaRegistries/General", "General registry" }
-                    ". A specific version can be requested with "
-                    code { "package@version" }
-                    "."
-                }
+                "Julia packages are looked up in the "
+                a { href: "https://github.com/JuliaRegistries/General", "General registry" }
+                ". A specific version can be requested with "
+                code { "package@version" }
+                "."
             },
             Source::Doi => rsx! {
-                p {
-                    "BibTeX entries for DOIs are obtained directly from "
-                    a { href: "https://doi.org/", "doi.org" }
-                    "."
-                }
+                "BibTeX entries for DOIs are obtained directly from "
+                a { href: "https://doi.org/", "doi.org" }
+                "."
             },
             Source::ArchiveOrg => rsx! {
-                p {
-                    "Books, articles and other items can be generated from an "
-                    a { href: "https://archive.org/", "archive.org" }
-                    " details URL or identifier."
-                }
+                "Books, articles and other items can be generated from an "
+                a { href: "https://archive.org/", "archive.org" }
+                " details URL or identifier."
             },
             Source::Isbn => rsx! {
-                p {
-                    "Books can be cited by their ISBN, resolved via "
-                    a { href: "https://openlibrary.org/", "Open Library" }
-                    " (with a "
-                    a { href: "https://books.google.com/", "Google Books" }
-                    " fallback)."
-                }
+                "Books can be cited by their ISBN, resolved via "
+                a { href: "https://openlibrary.org/", "Open Library" }
+                " (with a "
+                a { href: "https://books.google.com/", "Google Books" }
+                " fallback)."
             },
         }
     }
