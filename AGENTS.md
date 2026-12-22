@@ -28,6 +28,13 @@ the same change. Changes that impact the tree include, but are not limited to:
 
 When in doubt, re-read `x2bib/src/search.rs` and make the diagram match the code.
 
+## Keep the webapp's source table in sync
+
+`x2bib-app` lists every dropdown entry (`Source::ALL` in `x2bib-app/src/components/source.rs`)
+in a table on the home page, one row per source. Whenever you add, remove or rename a `Source`
+variant, add a matching row by filling in `Source::description()` — no other change is needed,
+since the table is built by iterating over `Source::ALL`.
+
 ## Conventions
 
 - Every source/host is treated as an equal variant of an enum — add a variant and fill in the
