@@ -58,6 +58,8 @@ pub async fn get_bibtex_doi(doi: &str, client: reqwest::Client) -> crate::Result
 
     // Clean up known problematic abbreviations
     let bib = bib
+        .trim()
+        // Fixes months
         .replace("month=January", "month=Jan")
         .replace("month=February", "month=Feb")
         .replace("month=March", "month=Mar")
@@ -68,7 +70,15 @@ pub async fn get_bibtex_doi(doi: &str, client: reqwest::Client) -> crate::Result
         .replace("month=September", "month=Sep")
         .replace("month=October", "month=Oct")
         .replace("month=November", "month=Nov")
-        .replace("month=December", "month=Dec");
+        .replace("month=December", "month=Dec")
+        // Create uniform formatting style
+        .split_once(",")
+        .map(|(first, rest)| format!("{},\n{rest}", first.replace("_", "")))
+        .unwrap_or_default()
+        .replace(",\n", ",\n    ")
+        .replace(",\n    }", ",\n}")
+        .trim_end()
+        .to_string();
 
     match biblatex::Bibliography::parse(&bib) {
         Ok(bib) => Ok(BibReturn::BibFile(bib)),

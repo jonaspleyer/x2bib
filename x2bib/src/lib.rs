@@ -39,7 +39,7 @@ mod test {
 
     #[tokio::test]
     async fn obtain_from_doi_org() {
-        let expected = r#"@article{Pleyer_2025,
+        let expected = r#"@article{Pleyer2025,
     author = {Pleyer, Jonas and Fleck, Christian},
     doi = {10.21105/joss.07723},
     issn = {2475-9066},
