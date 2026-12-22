@@ -60,10 +60,7 @@ pub fn Main() -> Element {
             .get("search_type")
             .and_then(|s| Source::from_id(s))
             .unwrap_or(Source::Crate);
-        let input = values
-            .get("input_text")
-            .cloned()
-            .unwrap_or_default();
+        let input = values.get("input_text").cloned().unwrap_or_default();
 
         // Drive the search stream, pushing each entry into the view as soon as it arrives.
         let mut stream = Box::pin(source.run(&input));
@@ -75,7 +72,7 @@ pub fn Main() -> Element {
     rsx! {
         div { id: "hero", class: "middle",
             h1 { "x2bib" }
-            h3 { "Create a BibLaTeX entry — see the table below for all supported sources" }
+            h3 { "Get a BibLaTeX entry from various sources" }
             form { onsubmit: update_form,
                 input {
                     name: "input_text",
@@ -89,7 +86,7 @@ pub fn Main() -> Element {
                 }
                 input { value: "search", r#type: "submit" }
             }
-            h2 { "BibLaTeX Citation" }
+            h2 { "BibLaTeX" }
 
             for i in 0..messages.read().len() {
                 div { style: "margin: 0.5em;",
@@ -97,6 +94,7 @@ pub fn Main() -> Element {
                 }
             }
 
+            h2 { "Sources" }
             table { class: "source-table",
                 thead {
                     tr { th { "Source" } th { "Description" } }
