@@ -25,7 +25,7 @@ pub fn Footer() -> Element {
                 }
                 a {
                     class: "nav-item",
-                    href: "https://github.com/jonaspleyer/crate2bib",
+                    href: "https://github.com/jonaspleyer/x2bib",
                     img { src: crate::GITHUB_MARK_WHITE }
                     "Github"
                 }

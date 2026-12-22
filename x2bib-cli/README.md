@@ -1,6 +1,6 @@
 [![Crates.io Version](https://img.shields.io/crates/v/x2bib-cli?style=flat-square)](https://crates.io/crates/x2bib-cli)
-![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/jonaspleyer/crate2bib/webapp.yml?style=flat-square&label=Build)
-![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/jonaspleyer/crate2bib/test.yml?style=flat-square&label=Test)
+![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/jonaspleyer/x2bib/webapp.yml?style=flat-square&label=Build)
+![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/jonaspleyer/x2bib/test.yml?style=flat-square&label=Test)
 
 # x2bib - cli
 

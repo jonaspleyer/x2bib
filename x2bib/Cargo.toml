@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2021"
 license = "MIT OR Apache-2.0"
 description = "Create BibLaTeX entries from crates.io, PyPI, the Julia registry, DOIs, archive.org and more"
-repository = "https://github.com/jonaspleyer/crate2bib"
+repository = "https://github.com/jonaspleyer/x2bib"
 
 [[bin]]
 name = "stub_gen"

@@ -363,7 +363,7 @@ mod tests {
         let bib_entry = get_biblatex(
             "serde",
             Some("=1.0.228"),
-            Some("crate2bib-testing"),
+            Some("x2bib-testing"),
             None,
             vec![],
         )
@@ -394,7 +394,7 @@ mod tests {
         let results = get_biblatex(
             "cellular-raza",
             Some("0.1"),
-            Some("crate2bib-testing"),
+            Some("x2bib-testing"),
             None,
             vec!["CITATION.cff"],
         )
@@ -422,7 +422,7 @@ mod tests {
         let results = get_biblatex(
             "cellular-raza",
             None,
-            Some("crate2bib-testing"),
+            Some("x2bib-testing"),
             None,
             vec![],
         )

@@ -368,7 +368,7 @@ mod tests {
     #[tokio::test]
     async fn requests_pinned_version() -> crate::Result<()> {
         let entry =
-            generate_biblatex_pypi_without_client("requests", Some("2.31.0"), Some("crate2bib-testing"))
+            generate_biblatex_pypi_without_client("requests", Some("2.31.0"), Some("x2bib-testing"))
                 .await?;
 
         let expected = "\
@@ -390,7 +390,7 @@ mod tests {
         let results = get_biblatex_pypi(
             "numpy",
             None,
-            Some("crate2bib-testing"),
+            Some("x2bib-testing"),
             None,
             vec!["CITATION.cff", "CITATION.bib", "citation.bib"],
         )

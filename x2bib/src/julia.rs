@@ -268,7 +268,7 @@ mod tests {
         let entry = generate_biblatex_julia_without_client(
             "Example",
             Some("0.5.3"),
-            Some("crate2bib-testing"),
+            Some("x2bib-testing"),
         )
         .await?;
 
@@ -287,7 +287,7 @@ mod tests {
     #[tokio::test]
     async fn latest_version_resolves() -> crate::Result<()> {
         let entry =
-            generate_biblatex_julia_without_client("Example", None, Some("crate2bib-testing"))
+            generate_biblatex_julia_without_client("Example", None, Some("x2bib-testing"))
                 .await?;
         assert!(!entry.version.is_empty());
         assert_eq!(entry.uuid, "7876af07-990d-54b4-ab0e-23690620f79a");

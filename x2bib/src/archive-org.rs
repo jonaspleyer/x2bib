@@ -362,7 +362,7 @@ mod tests {
     async fn variation_of_animals_and_plants() -> crate::Result<()> {
         let entry = generate_biblatex_archive_org_without_client(
             "https://archive.org/details/variationofan02darw/page/484/mode/2up",
-            Some("crate2bib-testing"),
+            Some("x2bib-testing"),
         )
         .await?;
 

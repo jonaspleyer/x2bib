@@ -1,8 +1,8 @@
 [![Crates.io Version](https://img.shields.io/crates/v/x2bib?style=flat-square)](https://crates.io/crates/x2bib)
-![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/jonaspleyer/crate2bib/webapp.yml?style=flat-square&label=Build)
-![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/jonaspleyer/crate2bib/test.yml?style=flat-square&label=Test)
-![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/jonaspleyer/crate2bib/maturin.yml?style=flat-square&label=Release)
-![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/jonaspleyer/crate2bib/pytest.yml?style=flat-square&label=Pytest)
+![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/jonaspleyer/x2bib/webapp.yml?style=flat-square&label=Build)
+![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/jonaspleyer/x2bib/test.yml?style=flat-square&label=Test)
+![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/jonaspleyer/x2bib/maturin.yml?style=flat-square&label=Release)
+![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/jonaspleyer/x2bib/pytest.yml?style=flat-square&label=Pytest)
 [![PyPI - Version](https://img.shields.io/pypi/v/x2bib?style=flat-square)](https://pypi.org/project/x2bib/)
 [![Static Badge](https://img.shields.io/badge/build-10.48550%2FarXiv.2511.07468-blue?style=flat-square&label=Preprint)](https://doi.org/10.48550/arXiv.2511.07468)
 
@@ -17,9 +17,9 @@ It will further try to determine if a publication is already available by scanni
 repository (github, codeberg or gitlab) for possible `CITATION.cff` or `citation.bib` files.
 There are 4 distinct ways of using this package:
 
-1. Webapp [jonaspleyer/.github.io/crate2bib](https://jonaspleyer.github.io/crate2bib/)
+1. Webapp [jonaspleyer/.github.io/x2bib](https://jonaspleyer.github.io/x2bib/)
 2. Python bindings [pypi.org/project/x2bib](https://pypi.org/project/x2bib/)
-3. CLI tool [x2bib-cli](https://github.com/jonaspleyer/crate2bib/tree/main/x2bib-cli)
+3. CLI tool [x2bib-cli](https://github.com/jonaspleyer/x2bib/tree/main/x2bib-cli)
 4. Rust crate [x2bib](https://crates.io/crates/x2bib)
 
 ## Search tree
@@ -64,7 +64,7 @@ The webapp provides a simple interface to generate entries for particular crates
 provided version numbers.
 If multiple candidates for bibliography entries are available, they are all displayed.
 
-[![](https://raw.githubusercontent.com/jonaspleyer/crate2bib/refs/heads/main/media/webapp-screenshot.png)](https://jonaspleyer.github.io/crate2bib)
+[![](https://raw.githubusercontent.com/jonaspleyer/x2bib/refs/heads/main/media/webapp-screenshot.png)](https://jonaspleyer.github.io/x2bib)
 
 ## Python Example
 The python bindings consist of only a single function `get_biblatex` which obtains the entry of the
@@ -78,7 +78,7 @@ from x2bib import get_biblatex
 
 async def obtain_result():
     results = await get_biblatex(
-        "serde", "1.0.228", "crate2bib-py-testing-serde-user-agent"
+        "serde", "1.0.228", "x2bib-py-testing-serde-user-agent"
     )
     biblatex = results[0]
     print(biblatex)

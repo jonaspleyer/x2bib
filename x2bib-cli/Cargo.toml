@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2021"
 license = "MIT OR Apache-2.0"
 description = "A CLI tool for the x2bib crate"
-repository = "https://github.com/jonaspleyer/crate2bib"
+repository = "https://github.com/jonaspleyer/x2bib"
 
 [[bin]]
 name = "x2bib"

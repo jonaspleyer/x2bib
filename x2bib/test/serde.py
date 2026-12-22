@@ -4,7 +4,7 @@ from x2bib import get_biblatex
 
 async def obtain_result():
     results = await get_biblatex(
-        "serde", "=1.0.228", "crate2bib-py-testing-serde-user-agent"
+        "serde", "=1.0.228", "x2bib-py-testing-serde-user-agent"
     )
     biblatex = results[0]
     expected = "\
@@ -21,7 +21,7 @@ async def obtain_result():
 
 async def empty_version_async():
     results = await get_biblatex(
-        "cellular-raza", user_agent="crate2bib-py-testing-empty-version"
+        "cellular-raza", user_agent="x2bib-py-testing-empty-version"
     )
     assert len(results) > 0
 

@@ -2,10 +2,10 @@
 //! or retrieve them from their source repository hosted on a git server.
 //!
 //! This crate can be used in a web version under
-//! [jonaspleyer.github.io/crate2bib](https://jonaspleyer.github.io/crate2bib).
+//! [jonaspleyer.github.io/x2bib](https://jonaspleyer.github.io/x2bib).
 //!
-//! Despite the historic name of the repository, the crate is published as `x2bib` and supports
-//! many more sources than just crates.io (PyPI, the Julia registry, DOIs, archive.org, ...).
+//! The crate is published as `x2bib` and supports many more sources than just crates.io
+//! (PyPI, the Julia registry, DOIs, archive.org, ...).
 #![deny(missing_docs)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
